@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a24">
+  <title>抽鬼牌｜與電腦對決</title>
+  <style>
+    :root { color-scheme: dark; --ink:#f6f2e8; --muted:#adbbb1; --gold:#e8c77f; --felt:#174b3b; --felt-deep:#10372d; --line:#ffffff20; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; padding:30px 18px; display:grid; place-items:center; color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif; background:radial-gradient(ellipse at 50% 0%,#275344 0,#142f28 44%,#0b1916 100%); }
+    button { font:inherit; }
+    .game { width:min(940px,100%); }
+    .topline { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 2px 17px; }
+    .brand { display:flex; align-items:center; gap:11px; color:var(--gold); font-size:12px; letter-spacing:.22em; }
+    .brand-mark { display:grid; width:34px; height:34px; place-items:center; border:1px solid #e8c77f60; border-radius:50%; font-size:18px; letter-spacing:0; }
+    .record { display:flex; gap:15px; color:var(--muted); font-size:12px; }
+    .record strong { color:var(--ink); font-variant-numeric:tabular-nums; }
+    .table { position:relative; overflow:hidden; padding:clamp(22px,4vw,42px); border:1px solid #d3c69a36; border-radius:29px; background:radial-gradient(ellipse at 50% 40%,#226047 0%,var(--felt) 44%,var(--felt-deep) 100%); box-shadow:0 28px 90px #0006,inset 0 0 0 7px #ffffff05,inset 0 0 80px #06150f55; }
+    .table::before,.table::after { content:""; position:absolute; pointer-events:none; border:1px solid #e8c77f18; border-radius:25px; inset:13px; }
+    .table::after { inset:20px; border-color:#ffffff08; }
+    .heading { position:relative; z-index:1; margin:0 auto 27px; text-align:center; }
+    .eyebrow { margin:0 0 7px; color:var(--gold); font-size:11px; font-weight:650; letter-spacing:.25em; }
+    h1 { margin:0; font-family:Georgia,"Noto Serif TC",serif; font-size:clamp(30px,5vw,43px); font-weight:500; letter-spacing:.12em; }
+    .subtitle { margin:9px 0 0; color:#c5d3c9; font-size:14px; }
+    .difficulty { display:inline-flex; align-items:center; gap:7px; margin-top:11px; padding:5px 10px; border:1px solid #e8c77f55; border-radius:999px; color:#f0d99f; background:#e8c77f0b; font-size:11px; letter-spacing:.06em; }
+    .difficulty::before { content:"✦"; color:var(--gold); }
+    .status { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; gap:9px; min-height:48px; margin:0 0 13px; padding:10px 16px; border:1px solid #ffffff20; border-radius:13px; background:#06251d40; color:#edf1e7; text-align:center; font-size:14px; }
+    .status::before { content:""; width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#879b8d; }
+    .status.active::before { background:#9be0ac; box-shadow:0 0 12px #9be0ac99; }
+    .status.over::before { background:var(--gold); }
+    .opponent,.player { position:relative; z-index:1; padding:17px 18px 16px; border:1px solid #ffffff22; border-radius:17px; background:#06251d30; transition:border-color .2s,background .2s; }
+    .opponent { margin-bottom:13px; }
+    .opponent.pickable { border-color:#e8c77f7d; background:#e8c77f0a; }
+    .section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+    .section-title { display:flex; align-items:center; gap:9px; }
+    .seat { display:grid; width:27px; height:27px; place-items:center; border:1px solid #ffffff38; border-radius:50%; color:var(--gold); font-size:13px; }
+    h2 { margin:0; font-size:14px; font-weight:600; letter-spacing:.12em; }
+    .count { color:#cfdbd1; font-size:12px; font-variant-numeric:tabular-nums; }
+    .opponent-cards,.player-cards { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; min-height:90px; }
+    .back-card { position:relative; width:clamp(39px,5.4vw,51px); height:clamp(58px,7.8vw,73px); padding:0; border:1px solid #d7bd7b; border-radius:7px; background:repeating-linear-gradient(45deg,#14392e,#14392e 5px,#1d4d3c 5px,#1d4d3c 10px); box-shadow:0 5px 11px #00160f44; cursor:pointer; transition:transform .16s,box-shadow .16s,border-color .16s; animation:appear .24s both ease-out; }
+    .back-card::after { content:"✦"; position:absolute; inset:7px; display:grid; place-items:center; border:1px solid #d7bd7b80; border-radius:3px; color:var(--gold); font-size:17px; }
+    .back-card:not(:disabled):hover { z-index:2; transform:translateY(-8px); border-color:#fff0ba; box-shadow:0 9px 17px #00160f77; }
+    .back-card:focus-visible,.new-game:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    .back-card:disabled { cursor:default; opacity:.83; }
+    .playing-card { width:clamp(43px,6vw,57px); height:clamp(64px,8.7vw,81px); display:grid; place-items:center; border:1px solid #e4dfd0; border-radius:7px; background:linear-gradient(145deg,#fffef9,#eee9dc); color:#20231f; box-shadow:0 5px 12px #00160f55; animation:appear .24s both ease-out; }
+    .playing-card.red { color:#bb3839; }
+    .playing-card.joker { border-color:#d7bd7b; color:#4c432e; background:linear-gradient(145deg,#fff9e7,#e7d6aa); }
+    .face { display:grid; justify-items:center; gap:1px; font-family:Georgia,"Noto Serif TC",serif; font-size:20px; font-weight:700; line-height:1; }
+    .face .suit { font-size:16px; }
+    .joker-face { font-family:inherit; font-size:21px; }
+    .player { padding-bottom:19px; }
+    .player-cards { min-height:100px; }
+    .empty { color:#c2d0c5; font-size:13px; }
+    .controls { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; gap:13px; min-height:73px; padding:14px 0 15px; }
+    .new-game { min-width:176px; padding:12px 23px; border:1px solid #f5dfa8; border-radius:999px; background:linear-gradient(180deg,#f5dda2,#d8b565); color:#26372c; box-shadow:0 6px 18px #07170f66,inset 0 1px #fff9d9; cursor:pointer; font-weight:750; letter-spacing:.1em; transition:transform .18s,filter .18s,box-shadow .18s; }
+    .new-game:hover { transform:translateY(-2px); filter:brightness(1.08); box-shadow:0 9px 22px #07170f88,inset 0 1px #fff9d9; }
+    .pair-count { color:#c9d5cc; font-size:12px; }
+    .pair-count strong { color:var(--gold); }
+    .rules { position:relative; z-index:1; margin:11px 0 0; color:#c0d0c5; font-size:12px; line-height:1.7; text-align:center; }
+    .rules summary { display:inline-block; color:var(--gold); cursor:pointer; list-style:none; }
+    .rules summary::-webkit-details-marker { display:none; }
+    .rules p { max-width:640px; margin:9px auto 0; color:#d4ded6; }
+    @keyframes appear { from { opacity:0; transform:translateY(9px) scale(.96); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @media(max-width:560px) {
+      body { padding:15px 10px; }
+      .table { padding:24px 13px 20px; border-radius:22px; }
+      .heading { margin-bottom:19px; }
+      .opponent,.player { padding:14px 8px; border-radius:13px; }
+      .opponent-cards,.player-cards { gap:6px; min-height:75px; }
+      .player-cards { min-height:87px; }
+      .back-card { width:clamp(33px,8vw,43px); height:clamp(50px,12vw,62px); }
+      .playing-card { width:clamp(37px,9vw,46px); height:clamp(56px,13vw,68px); }
+      .face { font-size:17px; }
+      .face .suit { font-size:14px; }
+      .status { font-size:13px; }
+      .record { gap:9px; }
+      .table::before { inset:8px; }
+      .table::after { inset:14px; }
+    }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+  </style>
+</head>
+<body>
+  <main class="game" aria-labelledby="title">
+    <div class="topline">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">♠</span><span>THE CARD TABLE</span></div>
+      <div class="record" aria-label="遊戲紀錄"><span>勝 <strong id="wins">0</strong></span><span>負 <strong id="losses">0</strong></span></div>
+    </div>
+    <div class="table">
+      <header class="heading">
+        <p class="eyebrow">一副牌・一場對決</p>
+        <h1 id="title">抽鬼牌</h1>
+        <p class="subtitle">抽走對手的牌，湊成一對就能丟掉它。</p>
+        <span class="difficulty">挑戰模式・電腦會記牌</span>
+      </header>
+      <p class="status active" id="status" role="status" aria-live="polite">正在洗牌……</p>
+      <section class="opponent" id="opponent" aria-labelledby="opponent-title">
+        <div class="section-head">
+          <div class="section-title"><span class="seat" aria-hidden="true">♛</span><h2 id="opponent-title">電腦的手牌</h2></div>
+          <span class="count">剩 <strong id="opponent-count">0</strong> 張</span>
+        </div>
+        <div class="opponent-cards" id="opponent-cards" aria-label="點選一張背面朝上的牌抽取"></div>
+      </section>
+      <section class="player" aria-labelledby="player-title">
+        <div class="section-head">
+          <div class="section-title"><span class="seat" aria-hidden="true">♙</span><h2 id="player-title">你的手牌</h2></div>
+          <span class="count">剩 <strong id="player-count">0</strong> 張</span>
+        </div>
+        <div class="player-cards" id="player-cards" aria-label="你的手牌，牌面朝上"></div>
+      </section>
+      <div class="controls">
+        <button class="new-game" id="new-game" type="button">重新洗牌</button>
+        <span class="pair-count">本局已湊成 <strong id="pair-count">0</strong> 對</span>
+      </div>
+      <details class="rules">
+        <summary>遊戲規則與電腦策略</summary>
+        <p>牌堆由 52 張撲克牌和一張鬼牌組成。發牌後，相同點數的牌兩兩配對丟棄；輪到你時，點選電腦任一張牌抽走，輪到電腦時它會抽你的牌。抽到牌後若湊成一對，該對會自動丟棄。手牌先抽完的人獲勝。挑戰模式下，電腦會記住曾交給你的牌，優先抽它能配對的牌，並避開已知的鬼牌。</p>
+      </details>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const SUITS = ["♠", "♥", "♣", "♦"];
+      const FACE = { 11:"J", 12:"Q", 13:"K", 14:"A" };
+      const game = { player:[], computer:[], pairs:0, turn:"player", over:false, token:0, knownPlayerRanks:new Set() };
+      const ui = {
+        status:document.getElementById("status"), opponent:document.getElementById("opponent"),
+        opponentCards:document.getElementById("opponent-cards"), playerCards:document.getElementById("player-cards"),
+        opponentCount:document.getElementById("opponent-count"), playerCount:document.getElementById("player-count"),
+        pairCount:document.getElementById("pair-count"), newGame:document.getElementById("new-game"),
+        wins:document.getElementById("wins"), losses:document.getElementById("losses")
+      };
+
+      function readRecord() {
+        try {
+          const saved = JSON.parse(localStorage.getItem("old-maid-record") || "{}");
+          return { wins:Number.isSafeInteger(saved.wins) && saved.wins >= 0 ? saved.wins : 0, losses:Number.isSafeInteger(saved.losses) && saved.losses >= 0 ? saved.losses : 0 };
+        } catch { return { wins:0, losses:0 }; }
+      }
+      let record = readRecord();
+      function saveRecord() {
+        ui.wins.textContent = record.wins;
+        ui.losses.textContent = record.losses;
+        try { localStorage.setItem("old-maid-record", JSON.stringify(record)); } catch { /* Storage can be unavailable in private browsing. */ }
+      }
+      function rankName(rank) { return rank === 0 ? "鬼牌" : (FACE[rank] || String(rank)); }
+      function shuffle(deck) {
+        for (let i=deck.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
+        return deck;
+      }
+      function makeDeck() {
+        const deck=[];
+        for (let suit=0;suit<4;suit++) for (let rank=2;rank<=14;rank++) deck.push({suit,rank});
+        deck.push({suit:-1,rank:0,joker:true});
+        return shuffle(deck);
+      }
+      function sortHand(hand) { hand.sort((a,b)=>a.rank-b.rank || a.suit-b.suit); }
+
+      function discardPairs(hand) {
+        const groups=new Map();
+        for (const card of hand) {
+          const group=groups.get(card.rank) || [];
+          group.push(card);
+          groups.set(card.rank,group);
+        }
+        const kept=[];
+        let pairs=0;
+        for (const group of groups.values()) {
+          pairs += Math.floor(group.length/2);
+          if (group.length%2) kept.push(group[group.length-1]);
+        }
+        hand.splice(0,hand.length,...kept);
+        sortHand(hand);
+        game.pairs += pairs;
+        return pairs;
+      }
+
+      function createFaceCard(card,index) {
+        const node=document.createElement("div");
+        node.className=`playing-card${card.joker?" joker":""}${card.suit===1||card.suit===3?" red":""}`;
+        node.style.animationDelay=`${Math.min(index,12)*28}ms`;
+        node.setAttribute("aria-label",card.joker?"鬼牌":`${rankName(card.rank)}${SUITS[card.suit]}`);
+        const face=document.createElement("span");
+        face.className=card.joker?"face joker-face":"face";
+        if (card.joker) face.textContent="鬼";
+        else {
+          const rank=document.createElement("span"); rank.textContent=rankName(card.rank);
+          const suit=document.createElement("span"); suit.className="suit"; suit.textContent=SUITS[card.suit];
+          face.append(rank,suit);
+        }
+        node.append(face);
+        return node;
+      }
+
+      function render() {
+        ui.opponentCount.textContent=game.computer.length;
+        ui.playerCount.textContent=game.player.length;
+        ui.pairCount.textContent=game.pairs;
+        ui.opponent.classList.toggle("pickable",!game.over&&game.turn==="player");
+        ui.opponentCards.replaceChildren(...game.computer.map((_,index)=>{
+          const button=document.createElement("button");
+          button.type="button";
+          button.className="back-card";
+          button.dataset.index=String(index);
+          button.disabled=game.over||game.turn!=="player";
+          button.setAttribute("aria-label",`抽取電腦的第 ${index+1} 張牌`);
+          button.title=button.disabled?"等待你的回合":"抽取這張牌";
+          button.style.animationDelay=`${Math.min(index,12)*25}ms`;
+          return button;
+        }));
+        if (game.player.length) ui.playerCards.replaceChildren(...game.player.map(createFaceCard));
+        else {
+          const empty=document.createElement("span"); empty.className="empty"; empty.textContent="手牌已抽完"; ui.playerCards.replaceChildren(empty);
+        }
+        if (!game.computer.length && !game.over) {
+          const empty=document.createElement("span"); empty.className="empty"; empty.textContent="手牌已抽完"; ui.opponentCards.replaceChildren(empty);
+        }
+      }
+
+      function setStatus(text,type="active") {
+        ui.status.textContent=text;
+        ui.status.className=`status ${type}`;
+      }
+      function finish(winner) {
+        game.over=true;
+        game.token++;
+        if (winner==="player") {
+          record.wins++;
+          setStatus("你贏了！你已經抽完手牌。","over");
+        } else {
+          record.losses++;
+          setStatus("電腦贏了！它已經抽完手牌，再來一局吧。","over");
+        }
+        saveRecord();
+        render();
+      }
+      function checkEnd() {
+        if (game.player.length===0) { finish("player"); return true; }
+        if (game.computer.length===0) { finish("computer"); return true; }
+        return false;
+      }
+
+      function playerDraw(index) {
+        if (game.over||game.turn!=="player"||index<0||index>=game.computer.length) return;
+        const card=game.computer.splice(index,1)[0];
+        game.player.push(card);
+        sortHand(game.player);
+        const made=discardPairs(game.player);
+        if (made) game.knownPlayerRanks.delete(card.rank);
+        else game.knownPlayerRanks.add(card.rank);
+        if (checkEnd()) return;
+        if (made) setStatus(`你抽到 ${rankName(card.rank)}，湊成 ${made} 對並丟掉了！電腦正在抽牌……`);
+        else setStatus(`你抽到 ${rankName(card.rank)}，沒有配對。電腦正在抽牌……`);
+        game.turn="computer";
+        render();
+        const token=++game.token;
+        window.setTimeout(()=>computerDraw(token),650);
+      }
+
+      function computerDraw(token) {
+        if (token!==game.token||game.over) return;
+        if (game.player.length===0) { finish("player"); return; }
+        if (game.computer.length===0) { finish("computer"); return; }
+        const matching=[];
+        for (const rank of game.knownPlayerRanks) {
+          if (game.computer.some(held=>held.rank===rank)) {
+            const matchIndex=game.player.findIndex(card=>card.rank===rank);
+            if (matchIndex>=0) matching.push(matchIndex);
+          }
+        }
+        let candidates=matching;
+        if (!candidates.length&&game.knownPlayerRanks.has(0)) {
+          candidates=game.player.map((card,index)=>card.joker?-1:index).filter(index=>index>=0);
+        }
+        if (!candidates.length) candidates=game.player.map((_,index)=>index);
+        const index=candidates[Math.floor(Math.random()*candidates.length)];
+        const card=game.player.splice(index,1)[0];
+        game.knownPlayerRanks.delete(card.rank);
+        game.computer.push(card);
+        sortHand(game.computer);
+        const made=discardPairs(game.computer);
+        if (checkEnd()) return;
+        if (made) setStatus(`電腦抽到一張牌並湊成 ${made} 對。輪到你，點一張背面朝上的牌。`);
+        else setStatus("電腦抽了一張牌。輪到你，點一張背面朝上的牌。");
+        game.turn="player";
+        render();
+      }
+
+      function startGame() {
+        game.token++;
+        game.player.length=0;
+        game.computer.length=0;
+        game.pairs=0;
+        game.knownPlayerRanks.clear();
+        game.turn="player";
+        game.over=false;
+        const deck=makeDeck();
+        deck.forEach((card,index)=>(index%2===0?game.player:game.computer).push(card));
+        const discarded=discardPairs(game.player)+discardPairs(game.computer);
+        ui.newGame.textContent="重新洗牌";
+        if (discarded) setStatus(`配對牌已丟棄 ${discarded} 對。輪到你，點一張背面朝上的牌抽取。`);
+        else setStatus("輪到你，點一張背面朝上的牌抽取。");
+        render();
+        checkEnd();
+      }
+
+      ui.opponentCards.addEventListener("click",event=>{
+        const button=event.target.closest("button[data-index]");
+        if (button) playerDraw(Number(button.dataset.index));
+      });
+      ui.newGame.addEventListener("click",startGame);
+      saveRecord();
+      startGame();
+    })();
+  </script>
+</body>
+</html>
+
